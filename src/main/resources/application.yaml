@@ -23,5 +23,5 @@ spring:
 
 # JWT custom setting
 jwt:
-  secret: ${JWT_SECRET:my-super-secret-key-for-local-development-test-12345}
+  secret: ${JWT_SECRET} # 환경변수 필수 (gateway와 동일 값)
   expiration: 3600000
