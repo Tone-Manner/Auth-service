@@ -1,7 +1,6 @@
 package com.textrefiner.authservice.security;
 
 import io.jsonwebtoken.*;
-import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +14,11 @@ import java.util.Date;
 @Component // 스프링이 이 클래스를 관리하도록 Bean 등록
 public class JwtProvider {
 
+    // gateway가 같은 이름/값으로 검사한다. 변경 시 gateway-service JwtAuthenticationFilter도 함께 수정할 것
+    public static final String TOKEN_TYPE_CLAIM = "tokenType";
+    public static final String ACCESS = "access";
+    public static final String REFRESH = "refresh";
+
     private final Key key;
     private final long expiration;
 
@@ -23,13 +27,8 @@ public class JwtProvider {
             @Value("${jwt.secret}") String secretKey,
             @Value("${jwt.expiration}") long expiration
     ) {
-        // 시크릿 키가 Base64 인코딩 여부를 확인 후 처리
-        byte[] keyBytes;
-        try {
-            keyBytes = Decoders.BASE64.decode(secretKey);
-        } catch (Exception e) {
-            keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
-        }
+        // gateway와 동일하게 시크릿 문자열의 UTF-8 바이트를 그대로 키로 사용한다(Base64 해석 안 함)
+        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
         this.key = Keys.hmacShaKeyFor(keyBytes);
         this.expiration = expiration;
     }
@@ -42,6 +41,7 @@ public class JwtProvider {
         return Jwts.builder()
                 .setSubject(email) // Payload 에 이메일 저장
                 .claim("role", role) // 권한 정보도 같이 저장
+                .claim(TOKEN_TYPE_CLAIM, ACCESS) // 토큰 종류(access) - gateway는 access만 허용
                 .setIssuedAt(now) // 토큰 발행 시간
                 .setExpiration(validity) // 토큰 만료 시간
                 .signWith(key, SignatureAlgorithm.HS256) // 아까 만든 Key로 HS256 암호화 서명
@@ -65,6 +65,25 @@ public class JwtProvider {
         return false;
     }
 
+    // 서명/만료가 유효하고 access 토큰일 때만 true
+    public boolean validateAccessToken(String token) {
+        return validateToken(token) && ACCESS.equals(getTokenType(token));
+    }
+
+    // 서명/만료가 유효하고 refresh 토큰일 때만 true
+    public boolean validateRefreshToken(String token) {
+        return validateToken(token) && REFRESH.equals(getTokenType(token));
+    }
+
+    private String getTokenType(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(key)
+                .build()
+                .parseClaimsJws(token)
+                .getBody()
+                .get(TOKEN_TYPE_CLAIM, String.class);
+    }
+
     // 3. 토큰에서 이메일(Subject) 꺼내기
     public String getEmailFromToken(String token) {
         return Jwts.parserBuilder()
@@ -81,6 +100,7 @@ public class JwtProvider {
 
         return Jwts.builder()
                 .setSubject(email)
+                .claim(TOKEN_TYPE_CLAIM, REFRESH) // 토큰 종류(refresh) - 재발급 용도로만 사용
                 .setIssuedAt(now)
                 .setExpiration(validity)
                 .signWith(key, SignatureAlgorithm.HS256)

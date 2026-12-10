@@ -64,7 +64,7 @@ public class AuthService {
     @Transactional
     public String refreshAccessToken(String refreshToken) {
         // 1. 리프레시 토큰 유효기간 및 서명 검사
-        if (!jwtProvider.validateToken(refreshToken)) {
+        if (!jwtProvider.validateRefreshToken(refreshToken)) {
             throw new IllegalArgumentException("유효하지 않은 리프레시 토큰입니다.");
         }
 

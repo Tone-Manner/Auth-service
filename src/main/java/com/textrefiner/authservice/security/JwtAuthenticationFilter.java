@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         String token = resolveToken(request);
 
         // 2. 토큰이 존재하고, 유효한 토큰인지 검사
-        if (token != null && jwtProvider.validateToken(token)) {
+        if (token != null && jwtProvider.validateAccessToken(token)) {
 
             // 3. 유효하다면 토큰에서 이메일을 추출
             String email = jwtProvider.getEmailFromToken(token);
