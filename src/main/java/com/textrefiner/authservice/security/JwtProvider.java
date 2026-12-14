@@ -54,14 +54,11 @@ public class JwtProvider {
         try {
             Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token);
             return true;
-        } catch (io.jsonwebtoken.security.SecurityException | MalformedJwtException e) {
-            log.error("잘못된 JWT 서명입니다.");
         } catch (ExpiredJwtException e) {
-            log.error("만료된 JWT 토큰입니다.");
-        } catch (UnsupportedJwtException e) {
-            log.error("지원되지 않는 JWT 토큰입니다.");
-        } catch (IllegalArgumentException e) {
-            log.error("JWT 토큰이 잘못되었습니다.");
+            log.warn("만료된 JWT 토큰입니다.");
+        } catch (JwtException | IllegalArgumentException e) {
+            // 서명 불일치, 형식 오류, 디코딩 실패 등. 하나라도 놓치면 500이 된다
+            log.warn("잘못된 JWT 토큰입니다. type={}", e.getClass().getSimpleName());
         }
         return false;
     }
