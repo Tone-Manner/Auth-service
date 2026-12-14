@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.security.Key;
 import java.util.Date;
+import java.util.UUID;
 
 @Slf4j // 로그 출력을 위한 어노테이션
 @Component // 스프링이 이 클래스를 관리하도록 Bean 등록
@@ -101,6 +102,7 @@ public class JwtProvider {
         return Jwts.builder()
                 .setSubject(email)
                 .claim(TOKEN_TYPE_CLAIM, REFRESH) // 토큰 종류(refresh) - 재발급 용도로만 사용
+                .setId(UUID.randomUUID().toString()) // 같은 초에 발급해도 토큰이 겹치지 않게 한다
                 .setIssuedAt(now)
                 .setExpiration(validity)
                 .signWith(key, SignatureAlgorithm.HS256)

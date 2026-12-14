@@ -47,10 +47,11 @@ public class User {
         this.role = role != null ? role : "ROLE_USER"; // 기본값 설정
     }
 
-    @Column(length = 500)
-    private String refreshToken;
+    // refresh 토큰의 SHA-256 해시(원문은 저장하지 않음). 기존 refresh_token 컬럼을 그대로 사용한다
+    @Column(name = "refresh_token", length = 500)
+    private String refreshTokenHash;
 
-    public void updateRefreshToken(String refreshToken) {
-        this.refreshToken = refreshToken;
+    public void updateRefreshTokenHash(String refreshTokenHash) {
+        this.refreshTokenHash = refreshTokenHash;
     }
 }
